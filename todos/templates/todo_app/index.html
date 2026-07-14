@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت وظایف</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'todo_app/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <div class="confetti-container" id="confettiContainer"></div>
+    <div id="app">
+        <div id="auth-section" class="section">
+            <div id="login-form" class="auth-form active">
+                <div class="auth-header">
+                    <div class="auth-icon"><i class="fas fa-tasks"></i></div>
+                    <h1>مدیریت وظایف</h1>
+                    <p>به برنامه مدیریت وظایف خود خوش آمدید</p>
+                </div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> نام کاربری</label>
+                        <input type="text" id="loginUsername" placeholder="نام کاربری خود را وارد کنید" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> رمز عبور</label>
+                        <input type="password" id="loginPassword" placeholder="رمز عبور خود را وارد کنید" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fas fa-sign-in-alt"></i> ورود
+                    </button>
+                </form>
+                <p class="auth-switch">حساب کاربری ندارید؟ <a href="#" onclick="showRegister()">ثبت‌نام کنید</a></p>
+                <div id="loginError" class="alert alert-error hidden"></div>
+            </div>
+            <div id="register-form" class="auth-form">
+                <div class="auth-header">
+                    <div class="auth-icon"><i class="fas fa-user-plus"></i></div>
+                    <h1>ثبت‌نام</h1>
+                    <p>یک حساب کاربری جدید ایجاد کنید</p>
+                </div>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> نام کاربری</label>
+                        <input type="text" id="regUsername" placeholder="نام کاربری" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> ایمیل (اختیاری)</label>
+                        <input type="email" id="regEmail" placeholder="example@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> رمز عبور</label>
+                        <input type="password" id="regPassword" placeholder="حداقل ۶ کاراکتر" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> تکرار رمز عبور</label>
+                        <input type="password" id="regPassword2" placeholder="رمز عبور را دوباره وارد کنید" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fas fa-user-plus"></i> ثبت‌نام
+                    </button>
+                </form>
+                <p class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="#" onclick="showLogin()">وارد شوید</a></p>
+                <div id="registerError" class="alert alert-error hidden"></div>
+            </div>
+        </div>
+        <div id="main-section" class="section hidden">
+            <header class="main-header">
+                <div class="header-top">
+                    <h1><i class="fas fa-check-double"></i> وظایف من</h1>
+                    <div class="user-info">
+                        <span id="userDisplay"><i class="fas fa-user-circle"></i> <span id="usernameDisplay"></span></span>
+                        <button onclick="logout()" class="btn btn-sm btn-danger"><i class="fas fa-sign-out-alt"></i> خروج</button>
+                    </div>
+                </div>
+                <div class="header-stats" id="headerStats"></div>
+            </header>
+            <div class="main-layout">
+                <aside class="sidebar" id="sidebar">
+                    <div class="sidebar-section">
+                        <h3><i class="fas fa-filter"></i> فیلترها</h3>
+                        <div class="filter-group">
+                            <label>وضعیت</label>
+                            <select id="filterStatus" onchange="loadTodos()">
+                                <option value="">همه</option>
+                                <option value="PENDING">در انتظار</option>
+                                <option value="IN_PROGRESS">در حال انجام</option>
+                                <option value="COMPLETED">انجام شده</option>
+                                <option value="CANCELLED">لغو شده</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>اولویت</label>
+                            <select id="filterPriority" onchange="loadTodos()">
+                                <option value="">همه</option>
+                                <option value="1">کم</option>
+                                <option value="2">متوسط</option>
+                                <option value="3">زیاد</option>
+                                <option value="4">فوری</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>دسته‌بندی</label>
+                            <select id="filterCategory" onchange="loadTodos()">
+                                <option value="">همه</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="sidebar-section">
+                        <h3><i class="fas fa-tags"></i> دسته‌بندی‌ها</h3>
+                        <div id="categoryList" class="category-list"></div>
+                    </div>
+                    <div class="sidebar-section">
+                        <h3><i class="fas fa-chart-pie"></i> آمار</h3>
+                        <div id="statsCards" class="stats-cards"></div>
+                    </div>
+                </aside>
+                <main class="content">
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchInput" placeholder="جستجوی وظایف..." oninput="debounceSearch()">
+                        </div>
+                        <button class="btn btn-primary" onclick="showAddTodoModal()">
+                            <i class="fas fa-plus"></i> وظیفه جدید
+                        </button>
+                    </div>
+                    <div id="todoList" class="todo-list"></div>
+                    <div id="loadingIndicator" class="loading hidden">
+                        <i class="fas fa-spinner fa-spin"></i> در حال بارگذاری...
+                    </div>
+                    <div id="emptyState" class="empty-state hidden">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>هیچ وظیفه‌ای یافت نشد</h3>
+                        <p>روی دکمه "وظیفه جدید" کلیک کنید تا اولین وظیفه خود را ایجاد کنید.</p>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+    <div id="todoModal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeAllModals()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">وظیفه جدید</h2>
+                <button class="btn-close" onclick="closeAllModals()"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="todoForm">
+                <input type="hidden" id="todoId">
+                <div class="form-group">
+                    <label><i class="fas fa-heading"></i> عنوان</label>
+                    <input type="text" id="todoTitle" placeholder="عنوان وظیفه" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> توضیحات</label>
+                    <textarea id="todoDescription" placeholder="توضیحات (اختیاری)" rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-flag"></i> اولویت</label>
+                        <select id="todoPriority">
+                            <option value="1">کم</option>
+                            <option value="2" selected>متوسط</option>
+                            <option value="3">زیاد</option>
+                            <option value="4">فوری</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> دسته‌بندی</label>
+                        <select id="todoCategory">
+                            <option value="">بدون دسته‌بندی</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar"></i> تاریخ سررسید (میلادی)</label>
+                        <input type="date" id="todoDueDate">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-alt"></i> تاریخ شمسی</label>
+                        <input type="text" id="todoJalaliDate" placeholder="مثال: 1403/05/15">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-clock"></i> وضعیت</label>
+                    <select id="todoStatus">
+                        <option value="PENDING">در انتظار</option>
+                        <option value="IN_PROGRESS">در حال انجام</option>
+                        <option value="COMPLETED">انجام شده</option>
+                        <option value="CANCELLED">لغو شده</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-save"></i> <span id="modalSubmitText">ذخیره</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <div id="categoryModal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeAllModals()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="categoryModalTitle">دسته‌بندی جدید</h2>
+                <button class="btn-close" onclick="closeAllModals()"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="categoryForm">
+                <input type="hidden" id="categoryId">
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> نام دسته‌بندی</label>
+                    <input type="text" id="categoryName" placeholder="نام دسته‌بندی" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> توضیحات</label>
+                    <textarea id="categoryDescription" placeholder="توضیحات (اختیاری)" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-save"></i> <span id="categorySubmitText">ذخیره</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <div id="confirmModal" class="modal hidden">
+        <div class="modal-overlay" onclick="closeAllModals()"></div>
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> تأیید</h2>
+            </div>
+            <p id="confirmMessage">آیا از انجام این عمل اطمینان دارید؟</p>
+            <div class="modal-actions">
+                <button class="btn btn-danger" onclick="confirmAction()"><i class="fas fa-check"></i> بله</button>
+                <button class="btn btn-secondary" onclick="closeAllModals()"><i class="fas fa-times"></i> خیر</button>
+            </div>
+        </div>
+    </div>
+    <div id="toastContainer" class="toast-container"></div>
+    <script src="{% static 'todo_app/app.js' %}"></script>
+</body>
+</html>
